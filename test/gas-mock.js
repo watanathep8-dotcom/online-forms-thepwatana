@@ -484,6 +484,9 @@ test("settings: suppliers / items / heads saved and listed in bootstrap; duplica
   assert.strictEqual(I.bottle.wmin, 12);
   assert.strictEqual(I.label.wmin, null);
   assert.strictEqual(b.categories.length, 6);
+  assert.deepStrictEqual(b.categories.find(c => c.key === "box").checks.slice(0, 2), [
+    "มีโลโก้/ความคมชัด ถูกต้องตามแบรนด์", "ไม่มีโลโก้"
+  ]);
   assert.strictEqual(b.aql.level, "I");
   assert.strictEqual(b.aql.value, "6.5");
   assert.deepStrictEqual(b.aql.table, [
