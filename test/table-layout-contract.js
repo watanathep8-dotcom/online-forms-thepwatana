@@ -38,6 +38,6 @@ assert.ok(cssSource.includes('.pending-list .nw { white-space: normal;'), 'pendi
 assert.ok(cssSource.includes('.pending-list td:nth-child(8) .pill { max-width: 100%;'), 'status pills should stay inside the status column');
 assert.ok(cssSource.includes('overflow-wrap: anywhere'), 'long labels should wrap instead of squeezing other columns');
 assert.ok(htmlSource.includes('assets/style.css?v=9'), 'stylesheet cache version should be bumped for the inspector column update');
-assert.ok(htmlSource.includes('assets/app.js?v=11'), 'script cache version should be bumped for the weight display update');
+assert.ok(htmlSource.includes('assets/app.js?v=12'), 'script cache version should be bumped for the selectable discontinued item update');
 
 console.log('table-layout-contract: ok');

@@ -340,7 +340,7 @@ test("generated catalog data has the approved source counts and no invented weig
   assert.ok(ctx.CATALOG_ITEMS.filter(item => item.name.startsWith("ไส้คั่น")).every(item => item.category === "box"));
 });
 
-test("catalog importer is idempotent, retains IDs, disables discontinued rows, and leaves missing weights null", () => {
+test("catalog importer is idempotent, keeps ยุติการสั่ง rows selectable, and leaves missing weights null", () => {
   const catalog = createGas();
   const catalogCtx = loadCode(catalog.gas);
   catalogCtx.setupSystem();
@@ -358,12 +358,12 @@ test("catalog importer is idempotent, retains IDs, disables discontinued rows, a
   ];
   const first = JSON.parse(JSON.stringify(catalogCtx.importCatalog()));
   assert.deepStrictEqual(first.suppliers, { added: 2, matched: 0, skipped: 1 });
-  assert.deepStrictEqual(first.items, { added: 3, matched: 0, disabled: 1, skipped: 1 });
+  assert.deepStrictEqual(first.items, { added: 3, matched: 0, disabled: 0, skipped: 1 });
   const existingId = catalogSheet("items").data.find(row => row[2] === "PK-EXIST-001")[0];
   const noWeight = catalogSheet("items").data.find(row => row[2] === "PK-NOWEIGHT");
   assert.strictEqual(noWeight[4], "");
   assert.strictEqual(noWeight[5], "");
-  assert.strictEqual(catalogSheet("items").data.find(row => row[2] === "PK-DISC-001")[8], 0);
+  assert.strictEqual(catalogSheet("items").data.find(row => row[2] === "PK-DISC-001")[8], 1);
   catalogSheet("items").data[1][4] = 0.9;
   catalogSheet("items").data[1][5] = 1.1;
   catalogSheet("items").data[1][6] = "kg";
@@ -385,7 +385,7 @@ test("catalog importer is idempotent, retains IDs, disables discontinued rows, a
   ];
   const second = JSON.parse(JSON.stringify(catalogCtx.importCatalog()));
   assert.deepStrictEqual(second.suppliers, { added: 1, matched: 2, skipped: 0 });
-  assert.deepStrictEqual(second.items, { added: 1, matched: 3, disabled: 1, skipped: 0 });
+  assert.deepStrictEqual(second.items, { added: 1, matched: 3, disabled: 0, skipped: 0 });
   const rows = catalogSheet("items").data.slice(1);
   assert.strictEqual(rows.filter(row => row[2] === "PK-EXIST-001").length, 1);
   assert.strictEqual(rows.find(row => row[2] === "PK-EXIST-001")[0], existingId);
@@ -394,7 +394,7 @@ test("catalog importer is idempotent, retains IDs, disables discontinued rows, a
   assert.strictEqual(rows.find(row => row[2] === "PK-NOWEIGHT")[5], "");
   assert.deepStrictEqual(rows.find(row => row[2] === "PK-EXIST-001").slice(4, 7), [0.9, 1.1, "kg"]);
   assert.strictEqual(catalogSheet("suppliers").data.find(row => row[1] === "Supplier A")[2], "contact kept");
-  assert.ok(rows.filter(row => row[2] === "PK-DISC-001").every(row => row[8] === 0));
+  assert.ok(rows.filter(row => row[2] === "PK-DISC-001").every(row => row[8] === 1));
 });
 
 test("login: qc and admin passwords give their roles; wrong password refused", () => {
@@ -778,7 +778,8 @@ test("frontend files parse; no stored passwords; storage keys prefixed oft_", ()
   assert.ok(/data-picker="\$\{kind\}"/.test(app) && /setupPicker\('supplier'/.test(app) && /setupPicker\('item'/.test(app), "catalog pickers are missing");
   assert.ok(/type="hidden" name="\$\{field\}"/.test(app), "numeric catalog IDs are not preserved");
   assert.ok(/picker-menu/.test(app) && /ArrowDown/.test(app) && /Escape/.test(app), "picker keyboard behavior is missing");
-  assert.ok(/\.filter\(i => i\.active \|\| \(old && i\.id === old\.item_id\)\)/.test(app), "inactive historical items are not handled explicitly");
+  assert.ok(/const isSelectableItem = i => i\.active \|\| String\(i\.name \|\| ''\)\.includes\('ยุติการสั่ง'\)/.test(app), "ยุติการสั่ง items are not treated as selectable");
+  assert.ok(/b\.items\.filter\(i => isSelectableItem\(i\) \|\| \(old && i\.id === old\.item_id\)\)/.test(app), "inactive historical items are not handled explicitly");
   assert.ok(/pendingPhotos/.test(app) && /photoQueue/.test(app) && /await photoQueue/.test(app), "photo additions are not serialized before submit");
   assert.ok(/committedId/.test(app), "selecting the current item is not guarded");
   assert.ok(/accounts\.google\.com\/gsi\/client/.test(html), "Google Identity Services script is not loaded");

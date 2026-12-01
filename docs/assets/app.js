@@ -327,7 +327,8 @@ async function pageForm(editId) {
     if (old.status !== 'returned' && !can('admin')) { view.innerHTML = `<div class="card empty"><i class="fa-solid fa-lock"></i>ใบ ${esc(old.doc_no)} อยู่ในสถานะ “${STATUS[old.status].t}” แก้ไขได้เฉพาะใบที่ถูกตีกลับ</div>`; return; }
   }
   const sups = b.suppliers.filter(s => s.active || (old && s.id === old.supplier_id));
-  const items = b.items.filter(i => i.active || (old && i.id === old.item_id));
+  const isSelectableItem = i => i.active || String(i.name || '').includes('ยุติการสั่ง');
+  const items = b.items.filter(i => isSelectableItem(i) || (old && i.id === old.item_id));
   if (!sups.length || !items.length) {
     view.innerHTML = `<div class="card empty"><i class="fa-solid fa-list-check"></i><b>ยังไม่มีรายชื่อ ${!sups.length ? 'Supplier' : ''}${!sups.length && !items.length ? ' และ ' : ''}${!items.length ? 'บรรจุภัณฑ์' : ''}</b><p>ผู้ดูแลระบบเพิ่มได้ที่เมนู “ตั้งค่ารายชื่อ”</p><a class="btn primary" href="#settings"><i class="fa-solid fa-gear"></i> ไปหน้าตั้งค่า</a></div>`;
     return;
@@ -338,7 +339,7 @@ async function pageForm(editId) {
     photos: old ? old.photos.slice() : [], sign: old ? old.inspector_sign : '',
   };
   const supplierLabel = s => s ? s.name + (s.active ? '' : ' (ปิดใช้งาน)') : '';
-  const itemLabel = i => i ? i.name + (i.code ? ' · ' + i.code : '') + (i.active ? '' : ' (ปิดใช้งาน)') : '';
+  const itemLabel = i => i ? i.name + (i.code ? ' · ' + i.code : '') + (isSelectableItem(i) ? '' : ' (ปิดใช้งาน)') : '';
   const picker = (kind, list, selected, label, placeholder) => {
     const chosen = list.find(x => x.id === selected);
     const field = kind + '_id';
@@ -450,7 +451,7 @@ async function pageForm(editId) {
     const paint = () => {
       const query = normalize(input.value);
       const matches = list.filter(item => !query || searchable(item).includes(query)).slice(0, 80);
-      menu.innerHTML = matches.length ? matches.map(item => `<button type="button" class="picker-option" role="option" data-id="${item.id}"><span>${esc(item.name)}</span>${item.code ? `<small>${esc(item.code)}</small>` : ''}${item.active ? '' : '<em>ปิดใช้งาน</em>'}</button>`).join('') : '<div class="picker-empty">ไม่พบรายการที่ค้นหา</div>';
+      menu.innerHTML = matches.length ? matches.map(item => `<button type="button" class="picker-option" role="option" data-id="${item.id}"><span>${esc(item.name)}</span>${item.code ? `<small>${esc(item.code)}</small>` : ''}${isSelectableItem(item) ? '' : '<em>ปิดใช้งาน</em>'}</button>`).join('') : '<div class="picker-empty">ไม่พบรายการที่ค้นหา</div>';
       menu.hidden = false;
       input.setAttribute('aria-expanded', 'true');
       $$('.picker-option', menu).forEach(option => {

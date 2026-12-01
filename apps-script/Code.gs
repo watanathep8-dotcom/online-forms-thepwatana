@@ -861,7 +861,8 @@ function pickActive_(name, id, label, keepId) {
   id = phpInt_(id);
   var row = null;
   table_(name).rows.forEach(function (r) { if (r.id === id) row = r; });
-  if (!row || (!row.active && id !== keepId)) fail_("กรุณาเลือก" + label + "จากรายการ");
+  var itemMarkedSelectable = name === "items" && row && String(row.name || "").indexOf("ยุติการสั่ง") !== -1;
+  if (!row || (!row.active && id !== keepId && !itemMarkedSelectable)) fail_("กรุณาเลือก" + label + "จากรายการ");
   return row;
 }
 
@@ -1440,6 +1441,13 @@ function catalogActive_(v) {
   return !(v === false || v === 0 || String(v || "").toLowerCase() === "0");
 }
 
+// Rows explicitly marked "ยุติการสั่ง" stay visible and selectable so the
+// receiving form can still use the named packaging while the catalog is being
+// reviewed. Other rows continue to respect the source active flag.
+function catalogItemActive_(name, v) {
+  return catalogText_(name).indexOf("ยุติการสั่ง") !== -1 || catalogActive_(v);
+}
+
 function catalogNumber_(v) {
   if (v === null || v === undefined || v === "") return null;
   var n = Number(v);
@@ -1500,7 +1508,7 @@ function importCatalog() {
       var name = catalogText_(raw && raw.name);
       var key = catalogKey_(code);
       var category = catalogText_(raw && raw.category);
-      var active = catalogActive_(raw && raw.active);
+      var active = catalogItemActive_(name, raw && raw.active);
       if (!key || !name || !category_(category) || seenItems[key]) { itemResult.skipped++; return; }
       seenItems[key] = true;
       if (!active) itemResult.disabled++;
