@@ -861,7 +861,7 @@ function pickActive_(name, id, label, keepId) {
   id = phpInt_(id);
   var row = null;
   table_(name).rows.forEach(function (r) { if (r.id === id) row = r; });
-  var itemMarkedSelectable = name === "items" && row && String(row.name || "").indexOf("ยุติการสั่ง") !== -1;
+  var itemMarkedSelectable = name === "items" && row && catalogDiscontinued_(row.name);
   if (!row || (!row.active && id !== keepId && !itemMarkedSelectable)) fail_("กรุณาเลือก" + label + "จากรายการ");
   return row;
 }
@@ -1441,11 +1441,14 @@ function catalogActive_(v) {
   return !(v === false || v === 0 || String(v || "").toLowerCase() === "0");
 }
 
-// Rows explicitly marked "ยุติการสั่ง" stay visible and selectable so the
-// receiving form can still use the named packaging while the catalog is being
-// reviewed. Other rows continue to respect the source active flag.
+function catalogDiscontinued_(name) {
+  return /ยุติ(?:การ)?สั่ง(?:ซื้อ)?/.test(catalogText_(name));
+}
+
+// Discontinued-order markers are informational: the receiving form can still
+// use every matching packaging item. Other rows respect the source active flag.
 function catalogItemActive_(name, v) {
-  return catalogText_(name).indexOf("ยุติการสั่ง") !== -1 || catalogActive_(v);
+  return catalogDiscontinued_(name) || catalogActive_(v);
 }
 
 function catalogNumber_(v) {

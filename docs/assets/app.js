@@ -327,7 +327,8 @@ async function pageForm(editId) {
     if (old.status !== 'returned' && !can('admin')) { view.innerHTML = `<div class="card empty"><i class="fa-solid fa-lock"></i>ใบ ${esc(old.doc_no)} อยู่ในสถานะ “${STATUS[old.status].t}” แก้ไขได้เฉพาะใบที่ถูกตีกลับ</div>`; return; }
   }
   const sups = b.suppliers.filter(s => s.active || (old && s.id === old.supplier_id));
-  const isSelectableItem = i => i.active || String(i.name || '').includes('ยุติการสั่ง');
+  const isDiscontinuedItem = i => /ยุติ(?:การ)?สั่ง(?:ซื้อ)?/.test(String(i.name || ''));
+  const isSelectableItem = i => i.active || isDiscontinuedItem(i);
   const items = b.items.filter(i => isSelectableItem(i) || (old && i.id === old.item_id));
   if (!sups.length || !items.length) {
     view.innerHTML = `<div class="card empty"><i class="fa-solid fa-list-check"></i><b>ยังไม่มีรายชื่อ ${!sups.length ? 'Supplier' : ''}${!sups.length && !items.length ? ' และ ' : ''}${!items.length ? 'บรรจุภัณฑ์' : ''}</b><p>ผู้ดูแลระบบเพิ่มได้ที่เมนู “ตั้งค่ารายชื่อ”</p><a class="btn primary" href="#settings"><i class="fa-solid fa-gear"></i> ไปหน้าตั้งค่า</a></div>`;

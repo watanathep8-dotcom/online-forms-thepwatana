@@ -334,7 +334,7 @@ test("setupSystem creates the spreadsheet (5 sheets with headers) and the Drive 
 test("generated catalog data has the approved source counts and no invented weights", () => {
   assert.strictEqual(ctx.CATALOG_SUPPLIERS.length, 61);
   assert.strictEqual(ctx.CATALOG_ITEMS.length, 1279);
-  assert.strictEqual(ctx.CATALOG_ITEMS.filter(item => item.active === 0).length, 30);
+  assert.ok(ctx.CATALOG_ITEMS.filter(item => /ยุติ(?:การ)?สั่ง(?:ซื้อ)?/.test(item.name)).every(item => item.active === 1));
   assert.ok(ctx.CATALOG_ITEMS.every(item => item.wmin === null && item.wmax === null));
   assert.ok(ctx.CATALOG_SUPPLIERS.every(item => !/B2B/i.test(item.name)));
   assert.ok(ctx.CATALOG_ITEMS.filter(item => item.name.startsWith("ไส้คั่น")).every(item => item.category === "box"));
@@ -352,7 +352,7 @@ test("catalog importer is idempotent, keeps ยุติการสั่ง ro
   ];
   catalogCtx.CATALOG_ITEMS = [
     { code: "PK-EXIST-001", name: "ขวดเดิม", active: 1, category: "bottle", wmin: null, wmax: null, wunit: "g", unit: "ชิ้น" },
-    { code: "PK-DISC-001", name: "ยุติการสั่ง กล่องเดิม", active: 0, category: "box", wmin: null, wmax: null, wunit: "g", unit: "ชิ้น" },
+    { code: "PK-DISC-001", name: "ยุติสั่งซื้อ กล่องเดิม", active: 0, category: "box", wmin: null, wmax: null, wunit: "g", unit: "ชิ้น" },
     { code: "PK-NOWEIGHT", name: "ฟิล์มไม่มีน้ำหนัก", active: 1, category: "film", wmin: null, wmax: null, wunit: "", unit: "ชิ้น" },
     { code: "", name: "ไม่มีรหัส", active: 1, category: "film", wmin: null, wmax: null, wunit: "", unit: "ชิ้น" }
   ];
@@ -379,7 +379,7 @@ test("catalog importer is idempotent, keeps ยุติการสั่ง ro
   ];
   catalogCtx.CATALOG_ITEMS = [
     { code: "PK-EXIST-001", name: "ขวดเดิมแก้ชื่อ", active: 1, category: "bottle", wmin: null, wmax: null, wunit: "g", unit: "ชิ้น" },
-    { code: "PK-DISC-001", name: "ยุติการสั่ง กล่องเดิม", active: 0, category: "box", wmin: null, wmax: null, wunit: "g", unit: "ชิ้น" },
+    { code: "PK-DISC-001", name: "ยุติสั่งซื้อ กล่องเดิม", active: 0, category: "box", wmin: null, wmax: null, wunit: "g", unit: "ชิ้น" },
     { code: "PK-NOWEIGHT", name: "ฟิล์มไม่มีน้ำหนัก", active: 1, category: "film", wmin: null, wmax: null, wunit: "", unit: "ชิ้น" },
     { code: "PK-NEW-001", name: "ถุงใหม่", active: 1, category: "bag", wmin: null, wmax: null, wunit: "g", unit: "ชิ้น" }
   ];
@@ -781,7 +781,8 @@ test("frontend files parse; no stored passwords; storage keys prefixed oft_", ()
   assert.ok(/data-picker="\$\{kind\}"/.test(app) && /setupPicker\('supplier'/.test(app) && /setupPicker\('item'/.test(app), "catalog pickers are missing");
   assert.ok(/type="hidden" name="\$\{field\}"/.test(app), "numeric catalog IDs are not preserved");
   assert.ok(/picker-menu/.test(app) && /ArrowDown/.test(app) && /Escape/.test(app), "picker keyboard behavior is missing");
-  assert.ok(/const isSelectableItem = i => i\.active \|\| String\(i\.name \|\| ''\)\.includes\('ยุติการสั่ง'\)/.test(app), "ยุติการสั่ง items are not treated as selectable");
+  assert.ok(/const isDiscontinuedItem = i => \/ยุติ\(\?:การ\)\?สั่ง\(\?:ซื้อ\)\?\//.test(app), "discontinued-order markers are not recognized");
+  assert.ok(/const isSelectableItem = i => i\.active \|\| isDiscontinuedItem\(i\)/.test(app), "discontinued-order items are not treated as selectable");
   assert.ok(/b\.items\.filter\(i => isSelectableItem\(i\) \|\| \(old && i\.id === old\.item_id\)\)/.test(app), "inactive historical items are not handled explicitly");
   assert.ok(/pendingPhotos/.test(app) && /photoQueue/.test(app) && /await photoQueue/.test(app), "photo additions are not serialized before submit");
   assert.ok(/committedId/.test(app), "selecting the current item is not guarded");

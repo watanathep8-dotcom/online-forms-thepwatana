@@ -13104,3 +13104,9 @@ var CATALOG_ITEMS = [
     "unit": "ชิ้น"
   }
 ];
+
+// Discontinued-order markers are informational in this system: the receiving
+// team must still be able to select every matching packaging item.
+CATALOG_ITEMS.forEach(function (item) {
+  if (/ยุติ(?:การ)?สั่ง(?:ซื้อ)?/.test(String(item.name || ""))) item.active = 1;
+});
